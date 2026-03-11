@@ -11,6 +11,29 @@ uv sync
 source .venv/bin/activate
 ```
 
+Run preflight checks before building:
+
+```bash
+which trezorctl
+which protoc
+which nanopb_generator
+which arm-none-eabi-gcc
+```
+
+If `protoc` is missing, protobuf regeneration in `legacy/firmware/protob` will fail.
+If `arm-none-eabi-gcc` is missing, `uv run ./script/cibuild` will fail.
+
+If `make` in `legacy/firmware/protob` fails with `No module named 'google'`, run:
+
+```bash
+cd ~/trezor-firmware
+uv sync
+source .venv/bin/activate
+cd legacy/firmware/protob
+make clean
+make PYTHON=../../../.venv/bin/python
+```
+
 ## 2) Verify tool
 
 ```bash
@@ -35,6 +58,8 @@ export PRODUCTION=0
 uv run ./script/setup
 uv run ./script/cibuild
 ```
+
+If compile fails with `msg buffer too small` for `NostrSignEvent`, regenerate protob after pulling latest `messages-nostr.options` changes.
 
 Expected artifact (usually):
 
@@ -69,4 +94,4 @@ make upload TREZOR_MODEL=T2T1
 
 - `trezorctl nostr` command group exists on host.
 - If device is not initialized, Nostr calls fail with `NotInitialized`.
-- Current T1 firmware path does not include Nostr handlers yet (implementation work tracked in `NOSTR_T1_LEARNINGS_AND_PLAN.md`).
+- This branch now contains initial T1 Nostr implementation changes; build/flash/runtime validation is still in progress.

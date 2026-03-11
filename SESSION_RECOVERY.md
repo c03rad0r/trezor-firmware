@@ -76,6 +76,49 @@ uv run ./script/setup
 uv run ./script/cibuild
 ```
 
+### Build environment learnings (latest)
+
+- Running from `(trezor-firmware) (base)` (conda) is not sufficient for full firmware builds.
+- `legacy/firmware/protob/make` can fail with:
+  - `make: protoc: No such file or directory`
+- `uv run ./script/cibuild` can fail later with:
+  - `arm-none-eabi-gcc: No such file or directory`
+- Conclusion: ensure shell has both protobuf tools and ARM GCC toolchain before `cibuild`.
+
+Recommended preflight checks:
+
+```bash
+which protoc
+which nanopb_generator
+which arm-none-eabi-gcc
+```
+
+If any are missing, enter the project toolchain shell first (or install system packages).
+
+### Protobuf Python interpreter fix
+
+- Even with `protoc` present, `legacy/firmware/protob/make` may fail with:
+  - `ModuleNotFoundError: No module named 'google'`
+- Cause: `make` used a Python without `google.protobuf`.
+- Fix used successfully:
+
+```bash
+cd ~/trezor-firmware
+uv sync
+source .venv/bin/activate
+cd legacy/firmware/protob
+make clean
+make PYTHON=../../../.venv/bin/python
+```
+
+### Nostr message-size tuning for legacy buffers
+
+- After protobuf generation succeeded, firmware compile failed in `messages_map_limits.h` with:
+  - `_Static_assert(MSG_IN_ENCODED_SIZE >= NostrSignEvent_size, "msg buffer too small")`
+  - `_Static_assert(MSG_IN_DECODED_SIZE >= sizeof(NostrSignEvent), "msg buffer too small")`
+- Root cause: initial `messages-nostr.options` values produced a `NostrSignEvent` struct larger than legacy message buffers.
+- Fix applied: reduced Nostr option bounds (tag/key/value/extra/content counts and sizes) in `legacy/firmware/protob/messages-nostr.options`.
+
 ### Upload (device in bootloader mode)
 
 ```bash

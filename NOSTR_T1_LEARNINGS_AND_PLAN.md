@@ -1,6 +1,6 @@
 # Nostr on T1B1: Learnings and Implementation Plan
 
-This document captures what we learned in the current session and the agreed execution plan **before implementation begins**.
+This document captures what we learned in the current session and the agreed implementation plan plus execution progress.
 
 ## Session learnings
 
@@ -150,14 +150,64 @@ The following implementation work has now started.
 - Error seen:
   - `make: protoc: No such file or directory`
 
-### What to run in your `nix-shell` next
+### Additional blocker observed on user machine
 
-From `~/trezor-firmware` inside your shell where `protoc` is available:
+- In the `(trezor-firmware) (base)` conda shell, `uv run ./script/cibuild` progressed but failed with:
+  - `arm-none-eabi-gcc: No such file or directory`
+- This indicates the ARM cross-compiler toolchain is not available in that shell.
+- Required build-time binaries for this phase are:
+  - `protoc`
+  - `nanopb_generator`
+  - `arm-none-eabi-gcc`
+
+### Additional blocker observed during protobuf map generation
+
+- `make` in `legacy/firmware/protob` failed with:
+  - `ModuleNotFoundError: No module named 'google'`
+- Root cause: Makefile `PYTHON ?= python` used an interpreter without `google.protobuf`.
+- Verified fix:
+  - `uv sync`
+  - `source .venv/bin/activate`
+  - `make PYTHON=../../../.venv/bin/python`
+- Result: protobuf generation succeeded and produced `messages-nostr.pb.[ch]`.
+
+### New compile blocker after successful protobuf generation
+
+- Legacy firmware build then failed with static assertions in `messages_map_limits.h`:
+  - `MSG_IN_ENCODED_SIZE >= NostrSignEvent_size`
+  - `MSG_IN_DECODED_SIZE >= sizeof(NostrSignEvent)`
+- Cause: initial nanopb bounds in `messages-nostr.options` made `NostrSignEvent` too large for legacy message buffers.
+- Mitigation applied in this branch:
+  - Reduced bounds in `legacy/firmware/protob/messages-nostr.options`:
+    - `NostrTag.key` from 64 -> 32
+    - `NostrTag.value` from 256 -> 128
+    - `NostrTag.extra` count from 8 -> 2
+    - `NostrTag.extra` size from 256 -> 64
+    - `NostrSignEvent.tags` count from 16 -> 8
+    - `NostrSignEvent.content` from 1024 -> 512
+
+### Updated next steps in shell with full toolchain
+
+From `~/trezor-firmware` inside a shell where all required tools are available:
+
+```bash
+which protoc
+which nanopb_generator
+which arm-none-eabi-gcc
+```
+
+Then regenerate protobuf outputs:
 
 ```bash
 cd legacy/firmware/protob
 make clean
 make
+```
+
+If `google.protobuf` import fails, use:
+
+```bash
+make PYTHON=../../../.venv/bin/python
 ```
 
 Then build firmware:
