@@ -64,3 +64,9 @@ cd ~/trezor-firmware/core
 make build_firmware TREZOR_MODEL=T2T1
 make upload TREZOR_MODEL=T2T1
 ```
+
+## 8) Nostr quick triage notes
+
+- `trezorctl nostr` command group exists on host.
+- If device is not initialized, Nostr calls fail with `NotInitialized`.
+- Current T1 firmware path does not include Nostr handlers yet (implementation work tracked in `NOSTR_T1_LEARNINGS_AND_PLAN.md`).

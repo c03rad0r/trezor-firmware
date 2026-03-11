@@ -44,6 +44,21 @@ And shows the command tree including:
 - `list`
 - `get-features`
 
+### Additional CLI observations from this session
+
+- `trezorctl nostr` exists and exposes:
+  - `get-pubkey`
+  - `sign-event`
+- `trezorctl nostr get-pubkey` initially returned `No Trezor device found` (intermittent USB/discovery state).
+- `trezorctl get-features` succeeded afterward and showed a connected T1 device:
+  - `model: '1'`
+  - `major_version: 1`, `minor_version: 14`, `patch_version: 2`
+  - `initialized: False` at that moment
+- After device was reachable, `trezorctl nostr get-pubkey` returned:
+  - `NotInitialized: Device not initialized`
+
+This means transport + host CLI wiring is present; the device still must be initialized before app-level calls can proceed.
+
 ## Known-good build/flash direction for Trezor One (T1B1)
 
 Use `legacy/` for build, then `trezorctl firmware update` for upload in bootloader mode.

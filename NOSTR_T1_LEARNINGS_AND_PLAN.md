@@ -1,0 +1,138 @@
+# Nostr on T1B1: Learnings and Implementation Plan
+
+This document captures what we learned in the current session and the agreed execution plan **before implementation begins**.
+
+## Session learnings
+
+## Environment and device state
+
+- `trezorctl` is available inside `nix-shell`.
+- `trezor` and `trezor ctl` are invalid commands; use `trezorctl`.
+- Device detection can be intermittent (`No Trezor device found` appeared, then `get-features` worked).
+- `trezorctl get-features` confirmed a connected Trezor One:
+  - `model: '1'`
+  - `fw_vendor: 'UNSAFE, DO NOT USE!'`
+  - `initialized: False` (during this check)
+
+## Build-system/model split
+
+- `T1B1` is **legacy**, not core.
+- Attempting `make build_firmware TREZOR_MODEL=T1B1` in `core/` fails because `core/embed/models/T1B1/*` does not exist.
+- Correct build area for T1 is `legacy/`.
+
+## Nostr support status (codebase facts)
+
+### Host side (trezorctl/trezorlib)
+
+- Nostr CLI commands exist:
+  - `python/src/trezorlib/cli/nostr.py`
+  - `python/src/trezorlib/nostr.py`
+
+### Protocol definitions
+
+- Nostr protobuf messages exist globally:
+  - `common/protob/messages-nostr.proto`
+  - `common/protob/messages.proto` includes message IDs 2001-2004
+
+### Core firmware
+
+- Core has Nostr app implementation:
+  - `core/src/apps/nostr/get_pubkey.py`
+  - `core/src/apps/nostr/sign_event.py`
+- Core routes Nostr only under debug guard (`if __debug__`):
+  - `core/src/apps/workflow_handlers.py`
+- Core Nostr module itself halts in production mode (`if not __debug__`):
+  - `core/src/apps/nostr/__init__.py`
+- Device tests are marked for core models:
+  - `tests/device_tests/nostr/test_nostr.py` uses `pytest.mark.models("core")`
+
+### Legacy firmware (T1)
+
+- Legacy protobuf map generation explicitly skips Nostr messages:
+  - `legacy/firmware/protob/Makefile` (`SKIPPED_MESSAGES` includes Nostr message names)
+- Generated map has no Nostr handlers:
+  - `legacy/firmware/protob/messages_map.h`
+- Legacy FSM currently does not expose Nostr capability:
+  - `legacy/firmware/fsm_msg_common.h` capability list has no Nostr enum
+- There are Nostr message IDs in generated protobuf headers, but no FSM implementation path wired in legacy.
+
+## Interpretation
+
+- The host stack can issue Nostr commands.
+- The global protocol has Nostr message types.
+- Core contains Nostr functionality (debug-gated).
+- Legacy/T1 currently excludes Nostr in message mapping and has no handlers.
+
+So, for T1B1, Nostr is currently not implemented end-to-end in firmware.
+
+## Implementation plan (pre-execution)
+
+This section is the plan to execute next; no code changes from this plan are applied yet.
+
+1. Baseline and reproducibility
+
+- Initialize a throwaway T1 device profile and confirm current failure mode for:
+  - `trezorctl nostr get-pubkey`
+  - `trezorctl nostr sign-event`
+- Capture baseline logs for PR description.
+
+2. Enable legacy message plumbing
+
+- Remove Nostr entries from `SKIPPED_MESSAGES` in:
+  - `legacy/firmware/protob/Makefile`
+- Regenerate `messages_map.h` and related generated files via legacy protob build pipeline.
+- Verify Nostr message IDs appear in legacy incoming/outgoing map entries.
+
+3. Add legacy FSM handlers (phase 1: pubkey)
+
+- Implement `fsm_msgNostrGetPubkey` in legacy FSM path.
+- Validate path handling against expected derivation (same template currently used by CLI: `m/44h/1237h/{account}h/0/0`).
+- Return `NostrPubkey` as 32-byte x-only key (consistent with core behavior).
+
+4. Add legacy FSM handlers (phase 2: sign-event)
+
+- Implement `fsm_msgNostrSignEvent`.
+- Match event serialization/signing semantics used in core (`NIP-01` layout currently used in core app).
+- Produce `NostrEventSignature` with:
+  - `pubkey`
+  - `id` (sha256 serialized event)
+  - `signature` (BIP340 Schnorr)
+
+5. Crypto integration for legacy
+
+- Reuse available BIP340 implementation in `crypto/zkp_bip340.*`.
+- Add required legacy includes/build wiring to call BIP340 helper(s) from FSM Nostr handlers.
+
+6. Capabilities and UX
+
+- Decide whether to add Nostr to `Features.capabilities` for legacy now or in follow-up.
+- Add user confirmation UI for sign-event aligned with legacy UX conventions.
+
+7. Tests
+
+- Add/extend tests for T1-compatible Nostr flow.
+- Reuse vectors from `tests/device_tests/nostr/test_nostr.py` where possible.
+- Verify both positive and rejection/cancel paths.
+
+8. PR strategy
+
+- Prefer two PRs for faster review:
+  - PR1: plumbing + `get-pubkey`
+  - PR2: `sign-event` + UX + tests
+- Include clear risk/scope notes (experimental/feature parity with core semantics).
+
+## Risks and open points
+
+- Core Nostr is debug-gated; legacy feature should clearly state support level in PR text.
+- Event serialization must match host expectations exactly; mismatches break interoperability.
+- Device memory constraints and code-size impact must be monitored on T1.
+
+## Quick references
+
+- Host CLI: `python/src/trezorlib/cli/nostr.py`
+- Host API: `python/src/trezorlib/nostr.py`
+- Core routing: `core/src/apps/workflow_handlers.py`
+- Core Nostr implementation: `core/src/apps/nostr/get_pubkey.py`, `core/src/apps/nostr/sign_event.py`
+- Legacy proto skip list: `legacy/firmware/protob/Makefile`
+- Legacy message map: `legacy/firmware/protob/messages_map.h`
+- Legacy capabilities: `legacy/firmware/fsm_msg_common.h`
