@@ -495,6 +495,7 @@ bool fsm_layoutDifferentPathsWarning(void) {
 
 #include "fsm_msg_ethereum.h"
 #include "fsm_msg_nem.h"
+#include "fsm_msg_nostr.h"
 #include "fsm_msg_stellar.h"
 
 #endif

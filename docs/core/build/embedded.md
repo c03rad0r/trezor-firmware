@@ -17,6 +17,32 @@ Once nix-shell is installed, go to the **repository root** and run:
 nix-shell
 ```
 
+You can keep multiple `nix-shell` sessions open at the same time (for example, one terminal for builds and one for tests).
+
+### Troubleshooting: insecure package errors
+
+If `nix-shell` fails with an error like `Refusing to evaluate package ... because it is marked as insecure` (for example `python3.13-ecdsa-0.19.1`), allow the package explicitly:
+
+```sh
+NIXPKGS_ALLOW_INSECURE=1 nix-shell
+```
+
+If you use flakes, also pass `--impure` so the environment variable is respected:
+
+```sh
+NIXPKGS_ALLOW_INSECURE=1 nix develop --impure
+```
+
+For a persistent local setup, add the package to `~/.config/nixpkgs/config.nix`:
+
+```nix
+{
+  permittedInsecurePackages = [
+    "python3.13-ecdsa-0.19.1"
+  ];
+}
+```
+
 ### Working with Developer Tools
 
 If you need to work with embedded development tools such as OpenOCD, gcc-arm-embedded, gdb, etc., you can run nix-shell with the following argument to enable additional development tools:

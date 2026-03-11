@@ -18,6 +18,10 @@ of Core you want to build. You can either build the Emulator or the actual firmw
 running on ARM devices. Emulator (also called _unix_ port) is a unix version that can
 run on your computer. See [Emulator](../emulator/index.md) for more information.
 
+For Nix users, including troubleshooting of insecure-package errors and notes on running
+multiple shell sessions, see [Embedded build requirements](embedded.md#requirements) and
+[Emulator dependencies](emulator.md#dependencies).
+
 ## Existing Project
 
 If you are building from an existing checkout, do not forget to refresh the submodules

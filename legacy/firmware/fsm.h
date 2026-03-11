@@ -27,6 +27,7 @@
 #include "messages-ethereum.pb.h"
 #include "messages-management.pb.h"
 #include "messages-nem.pb.h"
+#include "messages-nostr.pb.h"
 #include "messages-stellar.pb.h"
 #include "messages.pb.h"
 
@@ -97,6 +98,10 @@ void fsm_msgUnlockPath(const UnlockPath *msg);
 void fsm_msgCipherKeyValue(const CipherKeyValue *msg);
 void fsm_msgSignIdentity(const SignIdentity *msg);
 void fsm_msgGetECDHSessionKey(const GetECDHSessionKey *msg);
+
+// nostr
+void fsm_msgNostrGetPubkey(const NostrGetPubkey *msg);
+void fsm_msgNostrSignEvent(const NostrSignEvent *msg);
 
 // debug
 #if DEBUG_LINK

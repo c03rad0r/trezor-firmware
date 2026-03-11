@@ -43,6 +43,20 @@ There is a `shell.nix` file in the root of the project. Just run the following *
 nix-shell
 ```
 
+You can run multiple `nix-shell` sessions in parallel in different terminals.
+
+If Nix reports that a package is marked as insecure, you can temporarily allow it for a single invocation:
+
+```sh
+NIXPKGS_ALLOW_INSECURE=1 nix-shell
+```
+
+With flakes, use:
+
+```sh
+NIXPKGS_ALLOW_INSECURE=1 nix develop --impure
+```
+
 * __Mac OS X__:
 
 _Consider using [Nix](https://nixos.org/download.html). With Nix all you need to do is `nix-shell`._

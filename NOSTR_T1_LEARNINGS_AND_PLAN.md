@@ -121,6 +121,62 @@ This section is the plan to execute next; no code changes from this plan are app
   - PR2: `sign-event` + UX + tests
 - Include clear risk/scope notes (experimental/feature parity with core semantics).
 
+## Execution log (current session)
+
+The following implementation work has now started.
+
+### Completed edits
+
+- Enabled legacy protobuf pipeline to include Nostr definitions:
+  - Updated `legacy/firmware/protob/Makefile`
+  - Added `legacy/firmware/protob/messages-nostr.proto`
+  - Added `legacy/firmware/protob/messages-nostr.options`
+- Wired Nostr protobuf object into legacy firmware build:
+  - Updated `legacy/firmware/Makefile` to include `protob/messages-nostr.pb.o`
+- Added legacy FSM API declarations and includes:
+  - Updated `legacy/firmware/fsm.h`
+  - Updated `legacy/firmware/fsm.c` to include `fsm_msg_nostr.h`
+- Implemented initial legacy Nostr handlers:
+  - Added `legacy/firmware/fsm_msg_nostr.h`
+  - Implemented:
+    - `fsm_msgNostrGetPubkey`
+    - `fsm_msgNostrSignEvent`
+  - Includes event-id hashing and BIP340 signing path.
+
+### Local toolchain blocker encountered
+
+- Running `make` in `legacy/firmware/protob` now requests `messages-nostr.pb` as expected.
+- Generation failed in this agent environment because `protoc` is not installed here.
+- Error seen:
+  - `make: protoc: No such file or directory`
+
+### What to run in your `nix-shell` next
+
+From `~/trezor-firmware` inside your shell where `protoc` is available:
+
+```bash
+cd legacy/firmware/protob
+make clean
+make
+```
+
+Then build firmware:
+
+```bash
+cd ~/trezor-firmware/legacy
+uv run ./script/setup
+uv run ./script/cibuild
+```
+
+Then test on device (initialized throwaway wallet):
+
+```bash
+trezorctl nostr get-pubkey
+trezorctl nostr sign-event '{"created_at":1737396950,"kind":1,"tags":[],"content":"Hello, world"}'
+```
+
+If compilation or runtime errors appear, continue from this state and patch accordingly.
+
 ## Risks and open points
 
 - Core Nostr is debug-gated; legacy feature should clearly state support level in PR text.

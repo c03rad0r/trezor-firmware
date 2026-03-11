@@ -14,7 +14,6 @@ SKIPPED_MESSAGES := Cardano DebugMonero Eos Monero Ontology Ripple SdProtect Tez
 	ChangeLanguage DataChunkRequest DataChunkAck Thp \
 	SetBrightness DebugLinkOptigaSetSecMax DebugLinkSetLogFilter \
 	BenchmarkListNames BenchmarkRun BenchmarkNames BenchmarkResult \
-	NostrGetPubkey NostrPubkey NostrSignEvent NostrEventSignature \
 	BleUnpair PaymentNotification Evolu \
 	GetSerialNumber SerialNumber \
 	TelemetryGet, Telemetry
@@ -23,7 +22,7 @@ ifeq ($(BITCOIN_ONLY), 1)
 SKIPPED_MESSAGES += Ethereum NEM Stellar
 endif
 
-PROTO_NAMES = messages messages-bitcoin messages-common messages-crypto messages-debug \
+PROTO_NAMES = messages messages-bitcoin messages-common messages-crypto messages-nostr messages-debug \
 	messages-ethereum messages-definitions messages-management messages-nem \
 	messages-stellar options
 
