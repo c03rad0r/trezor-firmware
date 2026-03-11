@@ -138,13 +138,15 @@ void fsm_msgNostrGetPubkey(const NostrGetPubkey *msg) {
       fsm_getDerivedNode(SECP256K1_NAME, msg->address_n, msg->address_n_count, NULL);
   if (!node) return;
 
-  RESP_INIT(NostrPubkey);
-  if (!zkp_bip340_get_public_key(node->private_key, resp->pubkey.bytes)) {
+  if (!hdnode_fill_public_key((HDNode *)node)) {
     fsm_sendFailure(FailureType_Failure_ProcessError,
                     _("Failed to derive public key"));
     layoutHome();
     return;
   }
+
+  RESP_INIT(NostrPubkey);
+  memcpy(resp->pubkey.bytes, node->public_key + 1, 32);
 
   resp->pubkey.size = 32;
   msg_write(MessageType_MessageType_NostrPubkey, resp);
@@ -160,6 +162,13 @@ void fsm_msgNostrSignEvent(const NostrSignEvent *msg) {
   const HDNode *node =
       fsm_getDerivedNode(SECP256K1_NAME, msg->address_n, msg->address_n_count, NULL);
   if (!node) return;
+
+  if (!hdnode_fill_public_key((HDNode *)node)) {
+    fsm_sendFailure(FailureType_Failure_ProcessError,
+                    _("Failed to derive public key"));
+    layoutHome();
+    return;
+  }
 
   char event_kind[10];
   size_t event_kind_pos = sizeof(event_kind);
@@ -187,13 +196,7 @@ void fsm_msgNostrSignEvent(const NostrSignEvent *msg) {
   }
 
   RESP_INIT(NostrEventSignature);
-
-  if (!zkp_bip340_get_public_key(node->private_key, resp->pubkey.bytes)) {
-    fsm_sendFailure(FailureType_Failure_ProcessError,
-                    _("Failed to derive public key"));
-    layoutHome();
-    return;
-  }
+  memcpy(resp->pubkey.bytes, node->public_key + 1, 32);
 
   nostr_compute_event_id(msg, resp->pubkey.bytes, resp->id.bytes);
 
