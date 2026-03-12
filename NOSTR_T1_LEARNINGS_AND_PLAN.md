@@ -186,6 +186,16 @@ The following implementation work has now started.
     - `NostrSignEvent.tags` count from 16 -> 8
     - `NostrSignEvent.content` from 1024 -> 512
 
+### Runtime blocker after successful flash
+
+- After flashing and initializing device, `trezorctl nostr get-pubkey` returned:
+  - `ProcessError: Failed to derive public key`
+- Root cause in first implementation:
+  - Handler attempted `zkp_bip340_get_public_key(node->private_key, ...)` and failed on-device.
+- Fix applied:
+  - Use `hdnode_fill_public_key((HDNode *)node)` and return x-only key as `node->public_key + 1`.
+  - Same pubkey source now used in `NostrSignEvent` response.
+
 ### Updated next steps in shell with full toolchain
 
 From `~/trezor-firmware` inside a shell where all required tools are available:

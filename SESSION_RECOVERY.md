@@ -119,6 +119,14 @@ make PYTHON=../../../.venv/bin/python
 - Root cause: initial `messages-nostr.options` values produced a `NostrSignEvent` struct larger than legacy message buffers.
 - Fix applied: reduced Nostr option bounds (tag/key/value/extra/content counts and sizes) in `legacy/firmware/protob/messages-nostr.options`.
 
+### Runtime Nostr pubkey fix
+
+- First runtime test after flashing returned:
+  - `trezorctl nostr get-pubkey` -> `ProcessError: Failed to derive public key`
+- Fix applied in `legacy/firmware/fsm_msg_nostr.h`:
+  - derive compressed pubkey with `hdnode_fill_public_key`
+  - return x-only pubkey as `node->public_key + 1`
+
 ### Upload (device in bootloader mode)
 
 ```bash
